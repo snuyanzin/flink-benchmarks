@@ -1,0 +1,5 @@
+"Benchmark","Mode","Threads","Samples","Score","Score Error (99.9%)","Unit","Param: precision"
+"org.apache.flink.benchmark.SqlParseTimeBenchmark.parseTime","thrpt",1,4,10653.360524,1605.789911,"ops/ms",seconds
+"org.apache.flink.benchmark.SqlParseTimeBenchmark.parseTime:async","thrpt",1,1,NaN,NaN,"---",seconds
+"org.apache.flink.benchmark.SqlParseTimeBenchmark.parseTime","thrpt",1,4,10039.102881,1203.574254,"ops/ms",millis
+"org.apache.flink.benchmark.SqlParseTimeBenchmark.parseTime:async","thrpt",1,1,NaN,NaN,"---",millis

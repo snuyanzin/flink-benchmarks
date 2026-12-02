@@ -1,0 +1,9 @@
+"Benchmark","Mode","Threads","Samples","Score","Score Error (99.9%)","Unit","Param: keyLength"
+"org.apache.flink.benchmark.SqlGroupByStringKeyBenchmark.groupByStringKey","thrpt",1,4,3945.975470,191.393296,"ops/ms",1
+"org.apache.flink.benchmark.SqlGroupByStringKeyBenchmark.groupByStringKey:async","thrpt",1,1,NaN,NaN,"---",1
+"org.apache.flink.benchmark.SqlGroupByStringKeyBenchmark.groupByStringKey","thrpt",1,4,3842.012652,248.692095,"ops/ms",7
+"org.apache.flink.benchmark.SqlGroupByStringKeyBenchmark.groupByStringKey:async","thrpt",1,1,NaN,NaN,"---",7
+"org.apache.flink.benchmark.SqlGroupByStringKeyBenchmark.groupByStringKey","thrpt",1,4,4028.065758,297.164510,"ops/ms",8
+"org.apache.flink.benchmark.SqlGroupByStringKeyBenchmark.groupByStringKey:async","thrpt",1,1,NaN,NaN,"---",8
+"org.apache.flink.benchmark.SqlGroupByStringKeyBenchmark.groupByStringKey","thrpt",1,4,3241.441427,202.373966,"ops/ms",64
+"org.apache.flink.benchmark.SqlGroupByStringKeyBenchmark.groupByStringKey:async","thrpt",1,1,NaN,NaN,"---",64

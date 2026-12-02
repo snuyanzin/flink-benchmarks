@@ -1,0 +1,7 @@
+"Benchmark","Mode","Threads","Samples","Score","Score Error (99.9%)","Unit","Param: function"
+"org.apache.flink.benchmark.SqlParseDateBenchmark.parseDate","thrpt",1,5,9163.885692,680.909131,"ops/ms",cast
+"org.apache.flink.benchmark.SqlParseDateBenchmark.parseDate:async","thrpt",1,1,NaN,NaN,"---",cast
+"org.apache.flink.benchmark.SqlParseDateBenchmark.parseDate","thrpt",1,5,9129.629675,656.179787,"ops/ms",toDate
+"org.apache.flink.benchmark.SqlParseDateBenchmark.parseDate:async","thrpt",1,1,NaN,NaN,"---",toDate
+"org.apache.flink.benchmark.SqlParseDateBenchmark.parseDate","thrpt",1,5,2793.836520,163.729763,"ops/ms",toDateWithFormat
+"org.apache.flink.benchmark.SqlParseDateBenchmark.parseDate:async","thrpt",1,1,NaN,NaN,"---",toDateWithFormat
