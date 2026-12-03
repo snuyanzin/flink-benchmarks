@@ -1,0 +1,14 @@
+# Benchmarks run by .github/workflows/benchmark.yml
+
+# Flink to build and run the benchmarks against
+flink:
+  repository: apache/flink
+  ref: master
+
+# JMH arguments for every benchmark
+jmh: -f 1 -wi 2 -i 4
+
+# JMH benchmark patterns, each optionally followed by its own JMH arguments
+benchmarks:
+  - SqlWhereConditionsBenchmark
+  - SqlJoinNonEquiConditionBenchmark -p type=STRING
