@@ -1,0 +1,117 @@
+# Benchmarks run by .github/workflows/benchmark.yml
+
+# Flink to build and run the benchmarks against
+flink:
+  repository: apache/flink
+  ref: master
+
+# JMH arguments for every benchmark
+jmh: -f 1 -wi 2 -i 4
+
+# run: JMH benchmark pattern, optionally followed by its own JMH arguments
+# sql: an example of the query the benchmark runs, shown in the report
+benchmarks:
+  - run: SqlAggregateCommonSubexpressionBenchmark
+    sql: 'SELECT AVG(x), SUM(x) FROM t'
+  - run: SqlCaseWhenBenchmark
+    sql: 'SELECT CASE WHEN x % 2 = 0 THEN x + 0 WHEN x % 2 = 1 THEN x + 1 ELSE -1 END FROM t'
+  - run: SqlCaseWhenJsonValueBenchmark
+    sql: 'SELECT CASE WHEN JSON_VALUE(j, ''$.type'') = ''t0'' THEN JSON_VALUE(j, ''$.value'') WHEN JSON_VALUE(j, ''$.type'') = ''t1'' THEN JSON_VALUE(j, ''$.value'') ELSE ''none'' END FROM t'
+  - run: SqlCastStringToNumberBenchmark
+    sql: 'SELECT CAST(s AS INT) FROM t'
+  - run: SqlCastToCharBenchmark
+    sql: 'SELECT CAST(v AS CHAR(20)) FROM t'
+  - run: SqlCastToVarcharBenchmark
+    sql: 'SELECT CAST(s AS VARCHAR(10)) FROM t'
+  - run: SqlCharLengthBenchmark
+    sql: 'SELECT CHAR_LENGTH(s) FROM t'
+  - run: SqlConcatBenchmark
+    sql: 'SELECT CONCAT(s, s) FROM t'
+  - run: SqlDateBetweenBenchmark
+    sql: 'SELECT x FROM t WHERE x BETWEEN DATE ''...'' AND DATE ''...'''
+  - run: SqlDateFunctionsBenchmark
+    sql: 'SELECT TIMESTAMPDIFF(MONTH, DATE ''1990-01-01'', d) FROM t'
+  - run: SqlDatePlusIntervalBenchmark
+    sql: 'SELECT d + INTERVAL ''3'' DAY FROM t'
+  - run: SqlDeclarativeAggregateBenchmark
+    sql: 'SELECT k, SUM(x) FROM t GROUP BY k'
+  - run: SqlExtractYearBenchmark
+    sql: 'SELECT EXTRACT(YEAR FROM v) FROM t'
+  - run: SqlGreatestBenchmark
+    sql: 'SELECT GREATEST(x, x + 1, ..., x + 9) FROM t'
+  - run: SqlGroupByStringKeyBenchmark
+    sql: 'SELECT s, COUNT(*) FROM t GROUP BY s'
+  - run: SqlHourBenchmark
+    sql: 'SELECT HOUR(v) FROM t'
+  - run: SqlHourOfTimestampLtzBenchmark
+    sql: 'SELECT HOUR(TO_TIMESTAMP_LTZ(v, 3)) FROM t'
+  - run: SqlInitcapBenchmark
+    sql: 'SELECT INITCAP(s) FROM t'
+  - run: SqlInListBenchmark
+    sql: 'SELECT x FROM t WHERE x IN (1, 2, 3, 4, 5)'
+  - run: SqlInListSizeBenchmark
+    sql: 'SELECT x FROM t WHERE x IN (0, 7, 14, ...)'
+  - run: SqlJoinKeyTypeBenchmark
+    sql: 'SELECT l.join_key FROM left_table AS l JOIN right_table AS r ON l.join_key = r.join_key'
+  - run: SqlJoinNonEquiConditionBenchmark
+    sql: 'SELECT a.x, a.y FROM a JOIN b ON a.x = b.x AND a.y > b.y'
+  - run: SqlJsonStringBenchmark
+    sql: 'SELECT JSON_STRING(s) FROM t'
+  - run: SqlJsonValueBenchmark
+    sql: 'SELECT JSON_VALUE(j, ''$.a'') FROM t'
+  - run: SqlLowerBenchmark
+    sql: 'SELECT LOWER(s) FROM t'
+  - run: SqlNestedLoopJoinBenchmark
+    sql: 'SELECT /*+ NEST_LOOP(r) */ l.v FROM probe AS l JOIN ranges AS r ON l.v BETWEEN r.lo1 AND r.hi1'
+  - run: SqlNullIfBenchmark
+    sql: 'SELECT NULLIF(x, 0) + NULLIF(x, 1) + ... FROM t'
+  - run: SqlParseDateBenchmark
+    sql: 'SELECT CAST(s AS DATE) FROM t'
+  - run: SqlParseJsonBenchmark
+    sql: 'SELECT PARSE_JSON(j) FROM t'
+  - run: SqlParseJsonPathBenchmark
+    sql: 'SELECT CAST(PARSE_JSON(j)[''k''] AS STRING) FROM t'
+  - run: SqlParseTimeBenchmark
+    sql: 'SELECT CAST(s AS TIME) FROM t'
+  - run: SqlParseXmlBenchmark
+    sql: 'SELECT PARSE_XML(x) FROM t'
+  - run: SqlRegexpExtractBenchmark
+    sql: 'SELECT REGEXP_EXTRACT(s, ''([a-z]+)-(\d+)'', 2) FROM t'
+  - run: SqlRegexpFunctionsBenchmark
+    sql: 'SELECT REGEXP(s, ''([a-z]+)-(\d+)(0)?'') AND REGEXP(s, ''([a-z]+)-(\d+)(1)?'') FROM t'
+  - run: SqlSharedBranchValueBenchmark
+    sql: 'SELECT CASE WHEN MOD(id, 3) = 0 THEN v END, CASE WHEN MOD(id, 3) = 1 THEN v + 3 END FROM (SELECT id * 2 + 1 AS v, id FROM t)'
+  - run: SqlSortMergeJoinStringKeyBenchmark
+    sql: 'SELECT l.k FROM left_table AS l JOIN right_table AS r ON l.k = r.k'
+  - run: SqlStringCompareBenchmark
+    sql: 'SELECT s FROM t WHERE s = ''...'''
+  - run: SqlSubstringBenchmark
+    sql: 'SELECT SUBSTRING(s, 1, 10) FROM t'
+  - run: SqlSumBenchmark
+    sql: 'SELECT k, SUM(x) FROM t GROUP BY k'
+  - run: SqlTimestampBetweenBenchmark
+    sql: 'SELECT ts FROM t WHERE ts BETWEEN TIMESTAMP ''2024-01-01 00:04:10'' AND TIMESTAMP ''2024-01-01 00:12:30'''
+  - run: SqlToTimestampLtzBenchmark
+    sql: 'SELECT TO_TIMESTAMP_LTZ(v, 3) FROM t'
+  - run: SqlTpchQ1Benchmark
+    sql: 'SELECT l_returnflag, l_linestatus, SUM(l_quantity), ..., COUNT(*) FROM lineitem WHERE l_shipdate <= DATE ''1998-12-01'' - INTERVAL ''90'' DAY GROUP BY l_returnflag, l_linestatus ORDER BY l_returnflag, l_linestatus'
+  - run: SqlTrimBenchmark
+    sql: 'SELECT TRIM(s) FROM t'
+  - run: SqlVariantCastToStringBenchmark
+    sql: 'SELECT CAST(v AS STRING) FROM t'
+  - run: SqlVariantFieldAccessBenchmark
+    sql: 'SELECT CAST(v[''book''][''title''] AS STRING) FROM t'
+  - run: SqlVariantGroupByBenchmark
+    sql: 'SELECT CAST(v[''book''][''title''] AS STRING) AS title, COUNT(*) AS cnt FROM t GROUP BY CAST(v[''book''][''title''] AS STRING)'
+  - run: SqlVariantLongStringArrayBenchmark
+    sql: 'SELECT CAST(v AS ARRAY<STRING>) AS a FROM t'
+  - run: SqlVariantToJsonBenchmark
+    sql: 'SELECT JSON_STRING(PARSE_JSON(j)) FROM t'
+  - run: SqlWhereConditionsBenchmark
+    sql: 'SELECT c1 FROM t WHERE c1 >= ''0'' AND c2 >= ''0'' AND c3 >= ''0'' AND c4 >= ''0'' AND c5 < ''5'''
+  - run: SqlWideDecimalAggregateBenchmark
+    sql: 'SELECT MOD(sequence, ...) AS customer_id, SUM(CAST(... AS DECIMAL(...))) FROM source_table GROUP BY MOD(sequence, ...)'
+  - run: SqlWindowJoinBenchmark
+    sql: 'SELECT * FROM (SELECT * FROM TABLE(TUMBLE(TABLE MyTable, DESCRIPTOR(ts), INTERVAL ''15'' MINUTE))) L JOIN (SELECT * FROM TABLE(TUMBLE(TABLE MyTable1, DESCRIPTOR(ts), INTERVAL ''15'' MINUTE))) R ON L.window_start = R.window_start AND L.window_end = R.window_end AND L.a = R.b'
+  - run: SqlXmlStringBenchmark
+    sql: 'SELECT XML_STRING(PARSE_JSON(s)) FROM t'

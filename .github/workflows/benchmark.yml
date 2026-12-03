@@ -1,0 +1,210 @@
+# Licensed to the Apache Software Foundation (ASF) under one or more
+# contributor license agreements.  See the NOTICE file distributed with
+# this work for additional information regarding copyright ownership.
+# The ASF licenses this file to You under the Apache License, Version 2.0
+# (the "License"); you may not use this file except in compliance with
+# the License.  You may obtain a copy of the License at
+#
+#    http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Builds the Flink branch and runs the benchmarks listed in .github/benchmarks.yaml
+name: Benchmark
+
+on: workflow_dispatch
+
+env:
+  CONFIG: .github/benchmarks.yaml
+
+jobs:
+  # builds Flink once, with the lowest JDK, and caches it for the benchmark jobs
+  build-flink:
+    runs-on: ubuntu-26.04
+    outputs:
+      cache-key: ${{ steps.config.outputs.cache-key }}
+      version: ${{ steps.config.outputs.version }}
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github
+
+      - name: Read config
+        id: flink
+        run: |
+          echo "repository=$(yq '.flink.repository' "$CONFIG")" >> "$GITHUB_OUTPUT"
+          echo "ref=$(yq '.flink.ref' "$CONFIG")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v6
+        with:
+          repository: ${{ steps.flink.outputs.repository }}
+          ref: ${{ steps.flink.outputs.ref }}
+          path: flink
+
+      - name: Cache key and version
+        id: config
+        run: |
+          echo "cache-key=flink-$(git -C flink rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "version=$(yq -p xml '.project.version' flink/pom.xml)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: ~/.m2/repository/org/apache/flink
+          key: ${{ steps.config.outputs.cache-key }}
+
+      - name: Set JDK
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v5
+        with:
+          java-version: 17
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Set Maven 3.9.16
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: stCarolas/setup-maven@v5
+        with:
+          maven-version: 3.9.16
+
+      - name: Build Flink
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: flink
+        # only the modules the benchmarks depend on, and their dependencies
+        run: |
+          mvn install -DskipTests -Dfast -T 1C -B -ntp -am -pl \
+            :flink-core,:flink-runtime,:flink-streaming-java,:flink-clients,:flink-table-runtime,\
+          :flink-table-planner_2.12,:flink-table-planner-loader,:flink-statebackend-rocksdb,\
+          :flink-avro,:flink-csv,:flink-connector-files,:flink-cep,:flink-tests,:flink-test-utils,\
+          :flink-test-utils-junit
+
+  benchmark:
+    needs: build-flink
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        java: [21]
+
+    steps:
+      - uses: actions/checkout@v6
+
+      # see ci.yml
+      - name: Map runner hostname to loopback
+        run: |
+          sudo sed -i "/$(hostname)/d" /etc/hosts
+          echo "127.0.0.1 localhost $(hostname -f) $(hostname)" | sudo tee -a /etc/hosts
+
+      - name: Set JDK
+        uses: actions/setup-java@v5
+        with:
+          java-version: ${{ matrix.java }}
+          distribution: 'temurin'
+          cache: 'maven'
+
+      # after the maven cache, so that it doesn't overwrite the Flink just built
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/apache/flink
+          key: ${{ needs.build-flink.outputs.cache-key }}
+          fail-on-cache-miss: true
+
+      - name: Set Maven 3.9.16
+        uses: stCarolas/setup-maven@v5
+        with:
+          maven-version: 3.9.16
+
+      - name: Build benchmarks
+        run: |
+          mvn package -Dmaven.test.skip=true -Dspotless.check.skip=true -Dcheckstyle.skip=true -B -ntp \
+            -Djava.version=${{ matrix.java }} \
+            -Dflink.version=${{ needs.build-flink.outputs.version }}
+
+      - name: Run benchmarks
+        run: |
+          mkdir -p results
+          i=0
+          while read -r benchmark; do
+            i=$((i + 1))
+            java -jar target/benchmarks.jar $benchmark $(yq '.jmh' "$CONFIG") \
+              -rf csv -rff "results/$i.csv" < /dev/null
+          done < <(yq '.benchmarks[].run' "$CONFIG")
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-results-java${{ matrix.java }}
+          path: results
+
+  report:
+    needs: benchmark
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: benchmark-results-*
+          path: artifacts
+
+      - name: Generate report
+        shell: python
+        run: |
+          import csv, glob, json, os, re, subprocess
+
+          config = json.loads(
+              subprocess.check_output(["yq", "-o", "json", ".benchmarks", os.environ["CONFIG"]]))
+
+          def sql_of(benchmark):
+              for entry in config:
+                  if re.search(entry["run"].split()[0], benchmark):
+                      return "`" + entry.get("sql", "").replace("|", "\\|") + "`"
+              return ""
+
+          # (benchmark, sql, params, unit) -> java -> score
+          scores = {}
+          javas = set()
+          for f in glob.glob("artifacts/benchmark-results-java*/*.csv"):
+              java = int(re.search(r"java(\d+)", f).group(1))
+              javas.add(java)
+              with open(f) as file:
+                  for r in csv.DictReader(file):
+                      name = ".".join(r["Benchmark"].split(".")[-2:])
+                      params = ", ".join(
+                          f"{k[len('Param: '):]}={v}"
+                          for k, v in r.items()
+                          if k.startswith("Param: ") and v)
+                      key = (name, sql_of(r["Benchmark"]), params, r["Unit"])
+                      scores.setdefault(key, {})[java] = (
+                          f"{float(r['Score']):.3f} ± {float(r['Score Error (99.9%)']):.3f}")
+
+          javas = sorted(javas)
+          lines = [
+              "# Benchmark report",
+              "",
+              "| Benchmark | SQL | Params | Unit | " + " | ".join(f"JDK {j}" for j in javas) + " |",
+              "|---|---|---|---|" + "---:|" * len(javas),
+          ]
+          for (name, sql, params, unit), by_java in sorted(scores.items()):
+              cells = [by_java.get(j, "-") for j in javas]
+              lines.append(f"| {name} | {sql} | {params} | {unit} | " + " | ".join(cells) + " |")
+          report = "\n".join(lines) + "\n"
+
+          with open("report.md", "w") as f:
+              f.write(report)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(report)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-report
+          path: report.md

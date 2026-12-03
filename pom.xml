@@ -772,11 +772,6 @@ under the License.
 				<configuration>
 					<source>${java.version}</source>
 					<target>${java.version}</target>
-					<compilerArgs combine.children="append">
-						<arg>--add-modules</arg>
-						<arg>jdk.incubator.vector</arg>
-						<arg>-proc:full</arg>
-					</compilerArgs>
 				</configuration>
 			</plugin>
 			<plugin>

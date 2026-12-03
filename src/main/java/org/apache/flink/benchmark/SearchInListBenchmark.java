@@ -37,10 +37,10 @@ import org.openjdk.jmh.runner.options.VerboseMode;
 import java.util.Random;
 
 /**
- * The membership test of {@code x IN (c1, ..., cN)}: the hash set that the generated code of
- * SEARCH uses, against a chain of {@code x == c1 | ... | x == cN}. The constants are far apart, so
- * the set doesn't turn into a dense array. Half of the probe values are in the list. An operation
- * is one probe value.
+ * The membership test of {@code x IN (c1, ..., cN)}: the hash set that the generated code of SEARCH
+ * uses, against a chain of {@code x == c1 | ... | x == cN}. The constants are far apart, so the set
+ * doesn't turn into a dense array. Half of the probe values are in the list. An operation is one
+ * probe value.
  */
 public class SearchInListBenchmark extends BenchmarkBase {
 

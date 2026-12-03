@@ -36,9 +36,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.Random;
 
 /**
- * The substring searches behind POSITION / LOCATE, INSTR, LIKE '%x%', LIKE with several parts
- * and SPLIT, on binary strings as they are read from rows. The text is random lowercase letters
- * and spaces; the needle is found at the end of the text or not at all. An operation is one call.
+ * The substring searches behind POSITION / LOCATE, INSTR, LIKE '%x%', LIKE with several parts and
+ * SPLIT, on binary strings as they are read from rows. The text is random lowercase letters and
+ * spaces; the needle is found at the end of the text or not at all. An operation is one call.
  */
 public class StringSearchBenchmark extends BenchmarkBase {
 

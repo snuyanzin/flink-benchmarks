@@ -38,9 +38,9 @@ import java.util.Random;
 
 /**
  * Like {@link NestedLoopBuildColumnsBenchmark} without the Vector API, so it runs on any JDK:
- * compares one probe value with every build row for {@code build.v < probe}, row by row over
- * {@link BinaryRowData} as the nested-loop join does today, and with a branchless scalar mask over
- * a column. An operation is one pair.
+ * compares one probe value with every build row for {@code build.v < probe}, row by row over {@link
+ * BinaryRowData} as the nested-loop join does today, and with a branchless scalar mask over a
+ * column. An operation is one pair.
  */
 public class NestedLoopRowByRowBenchmark extends BenchmarkBase {
 

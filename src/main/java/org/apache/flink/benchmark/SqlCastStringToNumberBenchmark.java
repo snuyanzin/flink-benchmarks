@@ -57,7 +57,9 @@ public class SqlCastStringToNumberBenchmark extends BenchmarkBase {
                 new OptionsBuilder()
                         .verbosity(VerboseMode.NORMAL)
                         .include(
-                                ".*" + SqlCastStringToNumberBenchmark.class.getCanonicalName() + ".*")
+                                ".*"
+                                        + SqlCastStringToNumberBenchmark.class.getCanonicalName()
+                                        + ".*")
                         .build();
         new Runner(options).run();
     }
